@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus — ADHDタスクツール</title>
+<style>
+  :root{
+    --bg:#0d0f17; --panel:#161a26; --panel2:#1e2434; --line:#2a3145;
+    --txt:#e6e9f2; --dim:#8a92a8; --accent:#7c9cff; --accent2:#63e6c3;
+    --gold:#ffcf6b; --flame:#ff8a5b; --danger:#ff6b8a;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 800px at 70% -10%, #1a2138 0%, var(--bg) 55%);
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;min-height:100%;
+  }
+  header{padding:22px 24px 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0;letter-spacing:.5px;font-weight:650}
+  h1 .dot{color:var(--accent2)}
+  header .sub{color:var(--dim);font-size:13px}
+  header .links{margin-left:auto;display:flex;gap:14px;align-items:center}
+  header a{color:var(--dim);font-size:12px;text-decoration:none;border-bottom:1px dashed transparent;transition:.15s}
+  header a:hover{color:var(--accent2);border-bottom-color:var(--accent2)}
+
+  main{flex:1;padding:16px 24px 28px;display:grid;gap:16px;grid-template-columns:1fr;max-width:1080px;width:100%;margin:0 auto}
+  .card{background:linear-gradient(180deg,var(--panel) 0%,#131725 100%);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin:0 0 14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .count{margin-left:auto;font-size:11px;color:var(--dim);letter-spacing:0;text-transform:none}
+  .hint{color:var(--dim);font-size:12px;margin:10px 0 0;line-height:1.6}
+  .cols{display:grid;gap:16px;grid-template-columns:1fr}
+  @media(min-width:820px){.cols{grid-template-columns:1fr 1fr}}
+
+  /* ---- NOW hero ---- */
+  .now-card{background:linear-gradient(160deg,#1b2440 0%,#141a2b 70%);border-color:#33406a;position:relative;overflow:hidden}
+  .now-card::before{content:"";position:absolute;inset:0;background:radial-gradient(400px 200px at 85% 0%,rgba(124,156,255,.18),transparent 70%);pointer-events:none}
+  .now-label{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:700;text-transform:uppercase}
+  .now-crumb{font-size:12px;color:var(--dim);margin:6px 0 2px}
+  .now-text{font-size:26px;font-weight:650;line-height:1.35;margin:8px 0 4px;min-height:36px}
+  .now-text.empty{color:var(--dim);font-weight:500;font-size:18px}
+  .now-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .now-actions .btn.big{padding:13px 22px;font-size:15px}
+
+  /* ---- buttons ---- */
+  .btn{padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;font-size:13px;font-weight:600;transition:.15s;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:#fff}
+  .btn.primary{background:linear-gradient(160deg,var(--accent2),#3fd0ac);color:#08110d;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:6px 12px;font-size:12px;border-radius:8px}
+  .btn.icon{padding:7px 10px;font-size:14px;line-height:1}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  /* ---- inputs ---- */
+  input[type=text],textarea{
+    width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:11px 13px;font-size:14px;font-family:inherit;outline:none;transition:.15s;
+  }
+  input[type=text]:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:64px;line-height:1.5}
+  .field{display:flex;gap:10px}
+  .field input{flex:1}
+
+  /* ---- timer ---- */
+  .timer-wrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+  .ring{flex:0 0 auto;position:relative;width:200px;height:200px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .digits{position:absolute;inset:0;display:grid;place-items:center;flex-direction:column;text-align:center}
+  .ring .time{font-size:44px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .ring .mode-name{font-size:12px;color:var(--dim);margin-top:2px;letter-spacing:1px}
+  .timer-side{flex:1;min-width:220px;display:flex;flex-direction:column;gap:14px}
+  .modes{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);cursor:pointer;font-size:12px;font-weight:600;transition:.15s}
+  .chip:hover{color:var(--txt);border-color:#3a4258}
+  .chip.active{background:linear-gradient(160deg,var(--accent),#5f7dff);color:#0b0e18;border-color:transparent}
+  .timer-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .rounds{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)}
+  .rounds .pip{width:11px;height:11px;border-radius:50%;background:var(--line);transition:.2s}
+  .rounds .pip.done{background:var(--accent2);box-shadow:0 0 8px rgba(99,230,195,.5)}
+  .timer-cfg{display:flex;gap:14px;flex-wrap:wrap}
+  .timer-cfg label{font-size:11px;color:var(--dim);display:flex;flex-direction:column;gap:4px}
+  .timer-cfg input{width:66px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;font-family:inherit}
+  .timer-focus-on{font-size:12px;color:var(--accent2);min-height:16px}
+
+  /* ---- tasks ---- */
+  .task{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;background:rgba(30,36,52,.4);overflow:hidden}
+  .task.done{opacity:.55}
+  .task-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;user-select:none}
+  .task-head:hover{background:rgba(124,156,255,.05)}
+  .caret{color:var(--dim);font-size:11px;transition:.2s;flex:0 0 auto}
+  .task.open .caret{transform:rotate(90deg)}
+  .task-title{flex:1;font-size:15px;font-weight:600}
+  .task.done .task-title{text-decoration:line-through;color:var(--dim)}
+  .task-prog{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .task-body{padding:2px 14px 14px 34px;display:none}
+  .task.open .task-body{display:block}
+  .step{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(42,49,69,.6)}
+  .step:last-of-type{border-bottom:none}
+  .step .cb{width:20px;height:20px;flex:0 0 auto;border-radius:6px;border:2px solid var(--line);cursor:pointer;display:grid;place-items:center;transition:.15s;color:transparent;font-size:12px}
+  .step .cb:hover{border-color:var(--accent2)}
+  .step.done .cb{background:var(--accent2);border-color:var(--accent2);color:#08110d}
+  .step .txt{flex:1;font-size:14px}
+  .step.done .txt{text-decoration:line-through;color:var(--dim)}
+  .step.isnow{background:rgba(124,156,255,.08);margin:0 -8px;padding:7px 8px;border-radius:8px;border-bottom:none}
+  .step .now-pin{font-size:10px;color:var(--accent);font-weight:700;letter-spacing:1px}
+  .step-actions{display:flex;gap:6px;opacity:0;transition:.15s;flex:0 0 auto}
+  .step:hover .step-actions{opacity:1}
+  .add-step{display:flex;gap:8px;margin-top:10px}
+  .add-step input{flex:1;padding:8px 11px;font-size:13px}
+  .task-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+  /* ---- inbox / capture ---- */
+  .capture-note{color:var(--dim);font-size:11px;margin:8px 0 0}
+  .inbox-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel2)}
+  .inbox-item .txt{flex:1;font-size:14px}
+  .inbox-actions{display:flex;gap:6px;flex:0 0 auto}
+  .empty-msg{color:var(--dim);font-size:13px;padding:6px 2px;line-height:1.6}
+
+  /* ---- stats / gamification ---- */
+  .stat-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .stat .num{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .lbl{font-size:11px;color:var(--dim);margin-top:2px;letter-spacing:.5px}
+  .stat.lvl .num{color:var(--accent)}
+  .stat.streak .num{color:var(--flame)}
+  .stat.today .num{color:var(--accent2)}
+  .stat.total .num{color:var(--gold)}
+  .xp-wrap{margin-top:16px}
+  .xp-top{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:6px}
+  .xp-top b{color:var(--txt)}
+  .xp-bar{height:12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+  .xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+  /* ---- confetti / toast ---- */
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+  #toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(120%);z-index:60;
+    background:linear-gradient(160deg,var(--accent2),#3fd0ac);color:#08110d;font-weight:700;font-size:15px;
+    padding:14px 26px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,1.3,.4,1);white-space:nowrap}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+
+  footer{text-align:center;color:var(--dim);font-size:11px;padding:0 0 24px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>Focus<span class="dot">.</span></h1>
+  <span class="sub">ADHDのタスク遂行を、詰め込んで支援する</span>
+  <div class="links">
+    <a href="index.html">♪ 作業BGM (Endless)</a>
+  </div>
+</header>
+
+<main>
+  <!-- ============ NOW / 今やる1つ ============ -->
+  <section class="card now-card">
+    <div class="now-label">▸ いま、やること</div>
+    <div class="now-crumb" id="nowCrumb"></div>
+    <div class="now-text empty" id="nowText">まだ手順がありません</div>
+    <div class="now-actions">
+      <button class="btn primary big" id="nowDone">✓ 完了</button>
+      <button class="btn big" id="nowFocus">⏱ このタスクに集中</button>
+      <button class="btn ghost big" id="nowSkip">↷ 後回し</button>
+    </div>
+    <p class="hint">大きな仕事は「小さな手順」に分解して、<b>今はこの1つだけ</b>に集中。完了するたびに次が自動で出ます。</p>
+  </section>
+
+  <div class="cols">
+    <!-- ============ フォーカスタイマー ============ -->
+    <section class="card">
+      <h2>⏱ フォーカスタイマー<span class="count" id="timerFocusOn"></span></h2>
+      <div class="timer-wrap">
+        <div class="ring">
+          <svg width="200" height="200" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="var(--line)" stroke-width="12"/>
+            <circle id="ringFill" cx="100" cy="100" r="88" fill="none" stroke="var(--accent)" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="0"/>
+          </svg>
+          <div class="digits">
+            <div class="time" id="timerTime">25:00</div>
+            <div class="mode-name" id="timerModeName">集中</div>
+          </div>
+        </div>
+        <div class="timer-side">
+          <div class="modes">
+            <button class="chip active" data-mode="focus">集中</button>
+            <button class="chip" data-mode="short">小休憩</button>
+            <button class="chip" data-mode="long">長休憩</button>
+          </div>
+          <div class="timer-btns">
+            <button class="btn primary" id="timerStart">▶ 開始</button>
+            <button class="btn" id="timerReset">↺ リセット</button>
+          </div>
+          <div class="rounds" id="timerRounds"></div>
+          <div class="timer-cfg">
+            <label>集中(分)<input type="number" id="cfgFocus" min="1" max="90" value="25"></label>
+            <label>小休憩<input type="number" id="cfgShort" min="1" max="30" value="5"></label>
+            <label>長休憩<input type="number" id="cfgLong" min="1" max="60" value="15"></label>
+          </div>
+        </div>
+      </div>
+      <p class="hint">開始すると音でお知らせ。集中を4回終えると長休憩を提案します（時間感覚の“見える化”）。</p>
+    </section>
+
+    <!-- ============ クイックキャプチャ ============ -->
+    <section class="card">
+      <h2>⚡ クイックキャプチャ<span class="count" id="inboxCount"></span></h2>
+      <div class="field">
+        <input type="text" id="captureInput" placeholder="頭に浮かんだことを即メモ（Enterで追加）" autocomplete="off">
+        <button class="btn primary" id="captureBtn">追加</button>
+      </div>
+      <p class="capture-note">気が散る前に“外に出す”だけ。仕分けは後で。ここからタスク化できます。</p>
+      <div id="inboxList" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <!-- ============ タスク分解 ============ -->
+  <section class="card">
+    <h2>🧩 タスク分解 &amp; 手順<span class="count" id="taskCount"></span></h2>
+    <div class="field" style="margin-bottom:14px">
+      <input type="text" id="taskInput" placeholder="新しいタスク（例: 発表資料をつくる）" autocomplete="off">
+      <button class="btn primary" id="taskBtn">＋ タスク</button>
+    </div>
+    <div id="taskList"></div>
+    <p class="hint">タスクを開いて手順を足す → 各手順の <b>▸</b> で「いま、やること」に固定。着手のハードルを下げます。</p>
+  </section>
+
+  <!-- ============ 進捗・ご褒美 ============ -->
+  <section class="card">
+    <h2>🏆 進捗 &amp; ごほうび</h2>
+    <div class="stat-grid">
+      <div class="stat lvl"><div class="num" id="statLevel">1</div><div class="lbl">レベル</div></div>
+      <div class="stat streak"><div class="num" id="statStreak">0</div><div class="lbl">🔥 連続日数</div></div>
+      <div class="stat today"><div class="num" id="statToday">0</div><div class="lbl">今日の完了</div></div>
+      <div class="stat total"><div class="num" id="statTotal">0</div><div class="lbl">累計完了</div></div>
+    </div>
+    <div class="xp-wrap">
+      <div class="xp-top"><span>次のレベルまで</span><span><b id="xpNow">0</b> / <span id="xpNeed">100</span> XP</span></div>
+      <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+    </div>
+    <p class="hint">手順の完了で <b>+10 XP</b>、タスク丸ごと完了で <b>+25 XP</b> ボーナス。毎日ちょっとでも続けると連続日数（🔥）が伸びます。<br>
+      <button class="btn ghost sm" id="resetStats" style="margin-top:8px">進捗をリセット</button></p>
+  </section>
+</main>
+
+<footer>
+  100%ブラウザ・依存ゼロ・オフライン動作。データはこの端末のブラウザ内(localStorage)にだけ保存されます。<br>
+  作業BGMが欲しいときは <a href="index.html" style="color:var(--accent2)">Endless</a> を別タブで。
+</footer>
+
+<canvas id="fx"></canvas>
+<div id="toast"></div>
+
+<script>
+/* ==================================================================
+   Focus — ADHD Task Toolkit  (single-file, no deps, offline)
+   ================================================================== */
+const KEY = "abetadhd.focus.v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+/* ---------- state ---------- */
+const defState = () => ({
+  inbox: [],
+  tasks: [],
+  pinnedStep: null,               // {taskId, stepId} 手動で固定した“今やる”
+  stats: { xp: 0, totalCompleted: 0, streak: 0, lastDate: null, todayCount: 0, todayDate: null },
+  timer: { focus: 25, short: 5, long: 15 },
+  timerMode: "focus",
+  rounds: 0
+});
+let S = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return defState();
+    const s = Object.assign(defState(), JSON.parse(raw));
+    s.stats = Object.assign(defState().stats, s.stats || {});
+    s.timer = Object.assign(defState().timer, s.timer || {});
+    // 日付が変わったら今日カウントをリセット
+    if(s.stats.todayDate !== todayStr()){ s.stats.todayCount = 0; s.stats.todayDate = todayStr(); }
+    return s;
+  }catch(e){ return defState(); }
+}
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }, 120); }
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function findTask(id){ return S.tasks.find(t => t.id === id); }
+
+/* ---------- “いま、やること” 計算 ---------- */
+function currentStep(){
+  // 1) 手動固定が有効ならそれ
+  if(S.pinnedStep){
+    const t = findTask(S.pinnedStep.taskId);
+    const st = t && t.steps.find(x => x.id === S.pinnedStep.stepId);
+    if(t && st && !st.done && !t.done) return { task:t, step:st };
+    S.pinnedStep = null; // 無効化
+  }
+  // 2) 最初の未完了タスクの最初の未完了手順
+  for(const t of S.tasks){
+    if(t.done) continue;
+    const st = t.steps.find(x => !x.done);
+    if(st) return { task:t, step:st };
+    // 手順が無い/全完了だがタスク未完了 → タスク自体をNOW扱い
+    if(t.steps.length === 0) return { task:t, step:null };
+  }
+  return null;
+}
+
+/* ================================================================
+   RENDER
+   ================================================================ */
+function renderNow(){
+  const cur = currentStep();
+  const crumb = $("nowCrumb"), text = $("nowText"), done = $("nowDone"), focus = $("nowFocus"), skip = $("nowSkip");
+  if(!cur){
+    crumb.textContent = "";
+    text.textContent = "🎉 いまやることはありません。新しいタスクを足すか休憩を。";
+    text.className = "now-text empty";
+    done.disabled = true; skip.disabled = true; focus.disabled = true;
+    return;
+  }
+  done.disabled = false; focus.disabled = false;
+  if(cur.step){
+    crumb.textContent = cur.task.title;
+    text.textContent = cur.step.text;
+    text.className = "now-text";
+    skip.disabled = cur.task.steps.filter(s=>!s.done).length < 2;
+  }else{
+    crumb.textContent = "手順なしタスク";
+    text.textContent = cur.task.title;
+    text.className = "now-text";
+    skip.disabled = true;
+  }
+}
+
+function renderInbox(){
+  const list = $("inboxList");
+  $("inboxCount").textContent = S.inbox.length ? S.inbox.length + "件" : "";
+  if(!S.inbox.length){ list.innerHTML = '<div class="empty-msg">受信箱は空。浮かんだことをどんどん放り込もう。</div>'; return; }
+  list.innerHTML = S.inbox.map(it => `
+    <div class="inbox-item" data-id="${it.id}">
+      <span class="txt">${esc(it.text)}</span>
+      <span class="inbox-actions">
+        <button class="btn sm" data-act="promote">→ タスク化</button>
+        <button class="btn sm icon ghost" data-act="del" title="削除">✕</button>
+      </span>
+    </div>`).join("");
+}
+
+function renderTasks(){
+  const list = $("taskList");
+  const active = S.tasks.filter(t=>!t.done).length;
+  $("taskCount").textContent = S.tasks.length ? `${active} / ${S.tasks.length}` : "";
+  if(!S.tasks.length){ list.innerHTML = '<div class="empty-msg">タスクがありません。上の入力欄から追加、または受信箱からタスク化。</div>'; return; }
+  const now = currentStep();
+  list.innerHTML = S.tasks.map(t => {
+    const doneN = t.steps.filter(s=>s.done).length, all = t.steps.length;
+    const steps = t.steps.map(s => {
+      const isNow = now && now.step && now.step.id === s.id;
+      return `<div class="step ${s.done?'done':''} ${isNow?'isnow':''}" data-step="${s.id}">
+        <div class="cb" data-act="toggle">✓</div>
+        <span class="txt">${esc(s.text)}</span>
+        ${isNow?'<span class="now-pin">▸ NOW</span>':''}
+        <span class="step-actions">
+          ${s.done?'':`<button class="btn sm icon ghost" data-act="pin" title="今やることに固定">▸</button>`}
+          <button class="btn sm icon ghost" data-act="delstep" title="削除">✕</button>
+        </span>
+      </div>`;
+    }).join("");
+    return `<div class="task ${t.open?'open':''} ${t.done?'done':''}" data-task="${t.id}">
+      <div class="task-head" data-act="toggleopen">
+        <span class="caret">▶</span>
+        <span class="task-title">${esc(t.title)}</span>
+        <span class="task-prog">${all?`${doneN}/${all}`:'手順なし'}</span>
+      </div>
+      <div class="task-body">
+        ${all?steps:'<div class="empty-msg" style="padding:4px 0">手順に分解すると着手が楽になります。</div>'}
+        <div class="add-step">
+          <input type="text" placeholder="手順を追加（Enter）" data-act="stepinput" autocomplete="off">
+          <button class="btn sm" data-act="addstep">＋</button>
+        </div>
+        <div class="task-tools">
+          <button class="btn sm" data-act="focustask">⏱ 集中する</button>
+          <button class="btn sm ghost" data-act="completetask">✓ タスク完了</button>
+          <button class="btn sm ghost" data-act="deltask">🗑 削除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderStats(){
+  const need = 100;
+  const level = Math.floor(S.stats.xp / need) + 1;
+  const within = S.stats.xp % need;
+  $("statLevel").textContent = level;
+  $("statStreak").textContent = S.stats.streak;
+  $("statToday").textContent = S.stats.todayCount;
+  $("statTotal").textContent = S.stats.totalCompleted;
+  $("xpNow").textContent = within;
+  $("xpNeed").textContent = need;
+  $("xpFill").style.width = (within / need * 100) + "%";
+}
+
+function renderAll(){ renderNow(); renderInbox(); renderTasks(); renderStats(); save(); }
+
+/* ================================================================
+   REWARDS
+   ================================================================ */
+function award(xp, msg){
+  const prevLevel = Math.floor(S.stats.xp / 100) + 1;
+  S.stats.xp += xp;
+  S.stats.totalCompleted += 1;
+  // streak / today
+  const today = todayStr();
+  if(S.stats.todayDate !== today){ S.stats.todayCount = 0; S.stats.todayDate = today; }
+  S.stats.todayCount += 1;
+  if(S.stats.lastDate !== today){
+    const y = new Date(Date.now() - 864e5).toISOString().slice(0,10);
+    S.stats.streak = (S.stats.lastDate === y) ? S.stats.streak + 1 : 1;
+    S.stats.lastDate = today;
+  }
+  const newLevel = Math.floor(S.stats.xp / 100) + 1;
+  renderStats(); save();
+  chime("reward");
+  confetti(newLevel > prevLevel ? 140 : 60);
+  if(newLevel > prevLevel){ toast(`🎉 レベルアップ！ Lv.${newLevel}`); }
+  else if(msg){ toast(msg); }
+}
+
+let toastT;
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove("show"), 2200);
+}
+
+/* ---------- confetti ---------- */
+const fx = $("fx"), fxc = fx.getContext("2d");
+let parts = [], fxRunning = false;
+function sizeFx(){ fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener("resize", sizeFx); sizeFx();
+function confetti(n){
+  const colors = ["#7c9cff","#63e6c3","#ffcf6b","#ff8a5b","#ff6b8a","#a78bfa"];
+  for(let i=0;i<n;i++){
+    parts.push({
+      x: innerWidth/2 + (Math.random()-.5)*140,
+      y: innerHeight/2 - 40,
+      vx: (Math.random()-.5)*10,
+      vy: -Math.random()*11 - 4,
+      g: .32 + Math.random()*.12,
+      s: 5 + Math.random()*6,
+      r: Math.random()*Math.PI,
+      vr: (Math.random()-.5)*.35,
+      c: colors[i % colors.length],
+      life: 1
+    });
+  }
+  if(!fxRunning){ fxRunning = true; requestAnimationFrame(fxFrame); }
+}
+function fxFrame(){
+  fxc.clearRect(0,0,fx.width,fx.height);
+  parts = parts.filter(p => p.life > 0 && p.y < fx.height + 40);
+  for(const p of parts){
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .006;
+    fxc.save(); fxc.translate(p.x,p.y); fxc.rotate(p.r); fxc.globalAlpha = Math.max(0,p.life);
+    fxc.fillStyle = p.c; fxc.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); fxc.restore();
+  }
+  if(parts.length){ requestAnimationFrame(fxFrame); } else { fxc.clearRect(0,0,fx.width,fx.height); fxRunning = false; }
+}
+
+/* ---------- audio chime (Web Audio, self-contained) ---------- */
+let AC;
+function chime(kind){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state === "suspended") AC.resume();
+    const t = AC.currentTime;
+    const notes = kind === "reward" ? [660,880,1320] : kind === "break" ? [520,392] : [523,659,784,1047];
+    notes.forEach((f,i) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const st = t + i*0.11;
+      g.gain.setValueAtTime(0, st);
+      g.gain.linearRampToValueAtTime(0.18, st+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st+0.5);
+      o.connect(g).connect(AC.destination); o.start(st); o.stop(st+0.55);
+    });
+  }catch(e){}
+}
+
+/* ================================================================
+   TASK / STEP / INBOX actions
+   ================================================================ */
+function addTask(title){
+  title = title.trim(); if(!title) return null;
+  const t = { id: uid(), title, steps: [], done: false, open: true, created: Date.now() };
+  S.tasks.unshift(t); renderAll(); return t;
+}
+function addStep(taskId, text){
+  text = text.trim(); if(!text) return;
+  const t = findTask(taskId); if(!t) return;
+  t.steps.push({ id: uid(), text, done: false });
+  renderAll();
+}
+function toggleStep(taskId, stepId){
+  const t = findTask(taskId); if(!t) return;
+  const s = t.steps.find(x => x.id === stepId); if(!s) return;
+  s.done = !s.done;
+  if(s.done){
+    award(10);
+    // 全手順完了で自動的にタスク完了ボーナス
+    if(t.steps.length && t.steps.every(x => x.done)){ completeTask(taskId); return; }
+  }
+  renderAll();
+}
+function completeTask(taskId){
+  const t = findTask(taskId); if(!t || t.done) return;
+  t.done = true; t.open = false;
+  award(25, "✓ タスク完了！ +25 XP");
+  if(S.pinnedStep && S.pinnedStep.taskId === taskId) S.pinnedStep = null;
+  renderAll();
+}
+function nowDone(){
+  const cur = currentStep(); if(!cur) return;
+  if(cur.step){ toggleStep(cur.task.id, cur.step.id); }
+  else { completeTask(cur.task.id); }
+}
+function nowSkip(){
+  const cur = currentStep(); if(!cur || !cur.step) return;
+  const t = cur.task;
+  const idx = t.steps.findIndex(s => s.id === cur.step.id);
+  const [s] = t.steps.splice(idx, 1);
+  // 未完了手順の末尾へ回す
+  let insert = t.steps.length;
+  for(let i=0;i<t.steps.length;i++){ if(t.steps[i].done){ insert = i; break; } }
+  t.steps.splice(insert, 0, s);
+  if(S.pinnedStep && S.pinnedStep.stepId === s.id) S.pinnedStep = null;
+  renderAll();
+}
+
+/* ================================================================
+   TIMER
+   ================================================================ */
+const T = { running:false, endAt:0, remain:0, raf:0, focusTaskTitle:null };
+const MODE_LABEL = { focus:"集中", short:"小休憩", long:"長休憩" };
+const RING_LEN = 2 * Math.PI * 88;
+$("ringFill").setAttribute("stroke-dasharray", RING_LEN.toFixed(1));
+
+function modeMins(m){ return S.timer[m] || 25; }
+function fmt(ms){ const s = Math.max(0, Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0'); }
+
+function setMode(m, keepRunning){
+  S.timerMode = m;
+  document.querySelectorAll(".chip[data-mode]").forEach(c => c.classList.toggle("active", c.dataset.mode === m));
+  $("timerModeName").textContent = MODE_LABEL[m];
+  $("ringFill").setAttribute("stroke", m === "focus" ? "var(--accent)" : "var(--accent2)");
+  if(!keepRunning){ timerStop(); T.remain = modeMins(m)*60000; drawTimer(1); }
+  save();
+}
+function drawTimer(frac){
+  $("timerTime").textContent = fmt(T.remain);
+  $("ringFill").setAttribute("stroke-dashoffset", (RING_LEN * (1 - frac)).toFixed(1));
+}
+function tick(){
+  T.remain = T.endAt - Date.now();
+  const total = modeMins(S.timerMode)*60000;
+  if(T.remain <= 0){ timerComplete(); return; }
+  drawTimer(T.remain / total);
+  T.raf = requestAnimationFrame(tick);
+}
+function timerStart(){
+  if(T.running){ timerPause(); return; }
+  if(T.remain <= 0) T.remain = modeMins(S.timerMode)*60000;
+  T.endAt = Date.now() + T.remain; T.running = true;
+  $("timerStart").textContent = "⏸ 一時停止";
+  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); AC.resume&&AC.resume(); }catch(e){}
+  T.raf = requestAnimationFrame(tick);
+}
+function timerPause(){ T.running = false; cancelAnimationFrame(T.raf); $("timerStart").textContent = "▶ 再開"; }
+function timerStop(){ T.running = false; cancelAnimationFrame(T.raf); $("timerStart").textContent = "▶ 開始"; }
+let _doneRounds = 0;
+function renderRounds(){
+  // 集中の完了本数を4つのpipで表示
+  const el = $("timerRounds");
+  el.innerHTML = "集中 " + Array.from({length:4}, (_,i) => `<span class="pip ${i < _doneRounds ? 'done':''}"></span>`).join("") ;
+}
+// rounds accounting simplified: track completed focus sessions in a cycle of 4
+function bumpFocusRound(){ _doneRounds = (_doneRounds % 4) + 1; }
+
+function focusOnTask(title){
+  T.focusTaskTitle = title || null;
+  $("timerFocusOn").textContent = title ? "→ " + (title.length>18?title.slice(0,18)+"…":title) : "";
+  setMode("focus"); timerStop(); timerStart();
+  document.querySelector(".card h2").scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+/* redefine timerComplete cleanly using bumpFocusRound */
+function timerComplete(){
+  timerStop(); T.remain = 0; drawTimer(0);
+  const wasFocus = S.timerMode === "focus";
+  chime(wasFocus ? "focus" : "break");
+  confetti(50);
+  if(wasFocus){
+    bumpFocusRound(); renderRounds();
+    const goLong = _doneRounds >= 4;
+    toast(goLong ? "☕ 4本完了！ 長休憩へ" : "☕ 集中1本完了！ 休憩を");
+    setMode(goLong ? "long" : "short");
+    if(goLong) _doneRounds = 0, renderRounds();
+  }else{
+    toast("▶ 休憩おわり。集中に戻ろう");
+    setMode("focus");
+  }
+}
+
+/* ================================================================
+   EVENT WIRING
+   ================================================================ */
+// NOW
+$("nowDone").onclick = nowDone;
+$("nowSkip").onclick = nowSkip;
+$("nowFocus").onclick = () => { const c = currentStep(); focusOnTask(c ? c.task.title : null); };
+
+// capture
+function doCapture(){
+  const v = $("captureInput").value.trim(); if(!v) return;
+  S.inbox.unshift({ id: uid(), text: v, created: Date.now() });
+  $("captureInput").value = ""; renderInbox(); save(); chime("focus");
+}
+$("captureBtn").onclick = doCapture;
+$("captureInput").addEventListener("keydown", e => { if(e.key === "Enter") doCapture(); });
+
+$("inboxList").addEventListener("click", e => {
+  const btn = e.target.closest("button"); if(!btn) return;
+  const row = e.target.closest(".inbox-item"); const id = row.dataset.id;
+  const it = S.inbox.find(x => x.id === id); if(!it) return;
+  if(btn.dataset.act === "del"){ S.inbox = S.inbox.filter(x => x.id !== id); renderInbox(); save(); }
+  if(btn.dataset.act === "promote"){
+    S.inbox = S.inbox.filter(x => x.id !== id);
+    addTask(it.text);
+    toast("→ タスク化しました");
+  }
+});
+
+// task add
+function doAddTask(){ const v = $("taskInput").value; if(addTask(v)) $("taskInput").value = ""; }
+$("taskBtn").onclick = doAddTask;
+$("taskInput").addEventListener("keydown", e => { if(e.key === "Enter") doAddTask(); });
+
+// task list delegated events
+$("taskList").addEventListener("click", e => {
+  const taskEl = e.target.closest(".task"); if(!taskEl) return;
+  const taskId = taskEl.dataset.task;
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if(!act) return;
+  const stepEl = e.target.closest(".step"); const stepId = stepEl && stepEl.dataset.step;
+
+  switch(act){
+    case "toggleopen": { const t = findTask(taskId); t.open = !t.open; renderTasks(); save(); break; }
+    case "toggle": toggleStep(taskId, stepId); break;
+    case "delstep": { const t = findTask(taskId); t.steps = t.steps.filter(s => s.id !== stepId); renderAll(); break; }
+    case "pin": S.pinnedStep = { taskId, stepId }; renderAll(); toast("▸ 今やることに固定"); break;
+    case "addstep": { const inp = taskEl.querySelector('[data-act="stepinput"]'); addStep(taskId, inp.value); inp.value=""; inp.focus(); break; }
+    case "focustask": { const t = findTask(taskId); focusOnTask(t.title); break; }
+    case "completetask": completeTask(taskId); break;
+    case "deltask": S.tasks = S.tasks.filter(t => t.id !== taskId); if(S.pinnedStep&&S.pinnedStep.taskId===taskId)S.pinnedStep=null; renderAll(); break;
+  }
+});
+$("taskList").addEventListener("keydown", e => {
+  if(e.key !== "Enter") return;
+  const inp = e.target.closest('[data-act="stepinput"]'); if(!inp) return;
+  const taskEl = e.target.closest(".task");
+  addStep(taskEl.dataset.task, inp.value); inp.value = ""; inp.focus();
+});
+
+// timer wiring
+$("timerStart").onclick = timerStart;
+$("timerReset").onclick = () => { timerStop(); T.remain = modeMins(S.timerMode)*60000; drawTimer(1); };
+document.querySelectorAll(".chip[data-mode]").forEach(c => c.onclick = () => setMode(c.dataset.mode));
+$("cfgFocus").onchange = e => { S.timer.focus = clampInt(e.target.value,1,90,25); if(S.timerMode==="focus"&&!T.running){T.remain=S.timer.focus*60000;drawTimer(1);} save(); };
+$("cfgShort").onchange = e => { S.timer.short = clampInt(e.target.value,1,30,5); if(S.timerMode==="short"&&!T.running){T.remain=S.timer.short*60000;drawTimer(1);} save(); };
+$("cfgLong").onchange = e => { S.timer.long = clampInt(e.target.value,1,60,15); if(S.timerMode==="long"&&!T.running){T.remain=S.timer.long*60000;drawTimer(1);} save(); };
+function clampInt(v,min,max,def){ v = parseInt(v,10); if(isNaN(v)) return def; return Math.max(min, Math.min(max, v)); }
+
+// reset stats
+$("resetStats").onclick = () => {
+  if(confirm("レベル・XP・連続日数・累計をリセットします。よろしいですか？")){
+    S.stats = defState().stats; S.stats.todayDate = todayStr(); renderStats(); save(); toast("進捗をリセットしました");
+  }
+};
+
+/* ================================================================
+   INIT
+   ================================================================ */
+$("cfgFocus").value = S.timer.focus;
+$("cfgShort").value = S.timer.short;
+$("cfgLong").value = S.timer.long;
+setMode(S.timerMode || "focus");
+renderRounds();
+renderAll();
+
+// tab title breathing while timer runs
+setInterval(() => {
+  document.title = T.running ? `${fmt(T.remain)} ${MODE_LABEL[S.timerMode]} — Focus` : "Focus — ADHDタスクツール";
+}, 1000);
+</script>
+</body>
+</html>
